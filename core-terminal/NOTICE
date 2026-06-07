@@ -1,0 +1,40 @@
+:core-terminal — Terminal emulator core
+========================================
+
+This module contains a *vendored and modified* copy of the terminal VT/ANSI
+emulator from the Apache-2.0 licensed "Android Terminal Emulator":
+
+    Upstream: https://github.com/jackpal/Android-Terminal-Emulator
+    Copyright (C) 2007 The Android Open Source Project
+    Copyright (C) 2011-2016 Steven Luo and contributors
+    License:  Apache License, Version 2.0
+
+The vendored sources live under:
+
+    src/main/java/app/quay/client/core/terminal/emulator/
+
+Modifications made by The Quay Authors:
+  - Renamed package `jackpal.androidterm.emulatorview`
+    -> `app.quay.client.core.terminal.emulator` (and `.compat`).
+  - Removed `Bitmap4x8FontRenderer` (a bitmap-font fallback only used on API <= 3;
+    Quay's minSdk is 26) and the EmulatorView branch that referenced it; the
+    vector `PaintRenderer` is always used.
+  - Replaced the removed `android.util.FloatMath` with `java.lang.Math`.
+
+Quay's own code in this module (the Compose `TerminalView`, `TerminalController`,
+`StreamTermSession`, `TerminalColors`) is original and Apache-2.0.
+
+WHY VENDOR (AND WRAP) RATHER THAN REWRITE
+-----------------------------------------
+The project's non-negotiables require an Apache-2.0-or-self-built terminal core
+and explicitly forbid GPL Termux/ConnectBot terminal code. Terminal-emulation
+fidelity (tmux/vim scrollback, colors, copy/paste, IME-safe input) is the #1
+acceptance criterion and the hardest part to get right. The design plan's risk
+section calls for *reusing the battle-tested Apache-2.0 emulator core* for
+exactly this reason.
+
+So Quay hosts the proven Apache-2.0 engine (`EmulatorView` + parser + renderer)
+inside a fresh Compose UI via `AndroidView`, and builds all the surrounding
+chrome (key row, connection flow, theming, tabs to come) fresh in Compose. This
+keeps the whole terminal subsystem permissively licensed and cleanly separable
+from any future closed Pro modules, while maximizing fidelity.

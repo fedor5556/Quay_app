@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Quay holds SSH credentials. We never allow cloud backup or device-to-device
+     transfer of app data; the only way data leaves the device is the explicit,
+     user-passphrase-encrypted vault export. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+    </device-transfer>
+</data-extraction-rules>

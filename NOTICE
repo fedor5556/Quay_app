@@ -1,0 +1,32 @@
+Quay
+Copyright 2026 The Quay Authors
+
+This product includes software developed by third parties, all under
+permissive (Apache-2.0 / BSD / MIT-compatible) licenses. No GPL or otherwise
+copyleft terminal code is used (see :core-terminal/NOTICE).
+
+================================================================================
+Vendored: Terminal VT/ANSI emulator core
+================================================================================
+The :core-terminal module vendors and modifies the terminal emulator core from
+"Terminal Emulator for Android" / "Android Terminal Emulator":
+
+    https://github.com/jackpal/Android-Terminal-Emulator
+    Copyright (C) 2007 The Android Open Source Project
+    Copyright (C) 2011-2016 Steven Luo and contributors
+    Licensed under the Apache License, Version 2.0.
+
+The sources were moved from package `jackpal.androidterm.emulatorview` to
+`app.quay.client.core.terminal.emulator` and modified (e.g. the legacy
+Bitmap4x8FontRenderer path was removed; FloatMath replaced with java.lang.Math).
+Per the Apache-2.0 license, original copyright/license headers are retained in
+those files and modifications are noted here and in :core-terminal/NOTICE.
+
+================================================================================
+Third-party dependencies (resolved at build time, not vendored)
+================================================================================
+- sshj (com.hierynomus:sshj) ............................. Apache-2.0
+- BouncyCastle (org.bouncycastle:bcprov/bcpkix-jdk18on) .. MIT-style (BC license)
+- SLF4J (org.slf4j:slf4j-api / slf4j-simple) ............. MIT
+- AndroidX / Jetpack Compose / Material 3 ................ Apache-2.0
+- Kotlin / kotlinx.coroutines ............................ Apache-2.0
