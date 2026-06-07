@@ -97,6 +97,8 @@ fun TerminalView(
             isFocusableInTouchMode = true
             setTextSize(textSizeSp)
             setColorScheme(colors.toEmulator())
+            // Grab focus once laid out so the IME binds to this view.
+            post { requestFocus() }
         }
     }
 

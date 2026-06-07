@@ -628,9 +628,17 @@ public class EmulatorView extends View implements GestureDetector.OnGestureListe
 
     @Override
     public InputConnection onCreateInputConnection(EditorInfo outAttrs) {
-        outAttrs.inputType = mUseCookedIme ?
-                EditorInfo.TYPE_CLASS_TEXT :
-                EditorInfo.TYPE_NULL;
+        // Quay: present as a no-autocorrect text field so soft keyboards (e.g.
+        // Gboard) reliably deliver characters via commitText. Plain TYPE_NULL
+        // caused some IMEs to display but send nothing; plain TYPE_CLASS_TEXT
+        // would enable autocorrect that mangles shell input. NO_SUGGESTIONS +
+        // VISIBLE_PASSWORD disables correction/learning while keeping delivery.
+        outAttrs.inputType = EditorInfo.TYPE_CLASS_TEXT
+                | EditorInfo.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                | EditorInfo.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD;
+        outAttrs.imeOptions |= EditorInfo.IME_FLAG_NO_EXTRACT_UI
+                | EditorInfo.IME_FLAG_NO_FULLSCREEN
+                | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING;
         return new BaseInputConnection(this, true) {
             /**
              * Used to handle composing text requests

@@ -23,18 +23,34 @@ class SshShellSession internal constructor(
     private val session: Session,
     private val shell: Session.Shell,
 ) {
+    // Serializes every packet we send on this channel. Terminal data is written
+    // from the emulator's writer thread while window-change requests come from
+    // the UI thread; letting those hit sshj's transport concurrently corrupts
+    // the outbound packet stream (server reports "bad packet length / message
+    // authentication code incorrect"). One lock makes each outbound send atomic.
+    private val sendLock = Any()
+
     /** Bytes coming *from* the server (stdout/stderr of the remote shell). */
     val input: InputStream get() = shell.inputStream
 
-    /** Bytes going *to* the server (the remote shell's stdin). */
-    val output: OutputStream get() = shell.outputStream
+    /** Bytes going *to* the server (the remote shell's stdin), serialized against [resize]. */
+    val output: OutputStream = object : OutputStream() {
+        private val raw = shell.outputStream
+        override fun write(b: Int) = synchronized(sendLock) { raw.write(b) }
+        override fun write(b: ByteArray, off: Int, len: Int) = synchronized(sendLock) { raw.write(b, off, len) }
+        override fun write(b: ByteArray) = synchronized(sendLock) { raw.write(b) }
+        override fun flush() = synchronized(sendLock) { raw.flush() }
+        override fun close() = synchronized(sendLock) { raw.close() }
+    }
 
     val isConnected: Boolean get() = client.isConnected
 
     /** Tell the remote PTY the window changed so curses apps (tmux/vim) reflow. */
     fun resize(cols: Int, rows: Int) {
         if (cols <= 0 || rows <= 0) return
-        runCatching { (session as SessionChannel).changeWindowDimensions(cols, rows, 0, 0) }
+        synchronized(sendLock) {
+            runCatching { (session as SessionChannel).changeWindowDimensions(cols, rows, 0, 0) }
+        }
     }
 
     /** Close the channel and disconnect. Safe to call more than once. */
@@ -58,6 +74,11 @@ object SshConnector {
     ): SshShellSession = withContext(Dispatchers.IO) {
         SshSecurity.ensureInstalled()
 
+        // Default config negotiates modern AEAD crypto (chacha20-poly1305,
+        // aes*-gcm) with the server. Earlier "bad packet length / MAC incorrect"
+        // aborts were NOT a cipher problem — they came from issuing PTY
+        // window-change requests on the Android main thread (see
+        // StreamTermSession's debounced, background-thread resize).
         val client = SSHClient()
         client.connectTimeout = connectTimeoutMs
         client.addHostKeyVerifier(verifier.toSshj())
